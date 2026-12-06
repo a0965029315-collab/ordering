@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>點餐管理系統</title>
+<style>
+:root{--bg:#f3f5f2;--sf:#fff;--tx:#1b2620;--mu:#66736b;--ln:#d9e0da;--pr:#1f5b45;--pt:#fff;--ac:#d6402b;--ok:#2f7d4f;--wn:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--sf:#1b2420;--tx:#e8eee9;--mu:#98a69d;--ln:#2d3a33;--pr:#5fb88f;--pt:#0d1511;--ac:#ff7a63;--ok:#6cc58d;--wn:#e0b052}}
+:root[data-theme="dark"]{--bg:#121815;--sf:#1b2420;--tx:#e8eee9;--mu:#98a69d;--ln:#2d3a33;--pr:#5fb88f;--pt:#0d1511;--ac:#ff7a63;--ok:#6cc58d;--wn:#e0b052}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--pr);color:var(--pt);display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.08em;flex:1}
+header button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+main{max-width:1000px;margin:0 auto;padding:16px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--ln);margin-bottom:16px}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mu);cursor:pointer;white-space:nowrap}
+nav.tabs button.on{color:var(--pr);border-color:var(--pr);font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+.chip{border:1px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:99px;padding:5px 14px;cursor:pointer;font:inherit;white-space:nowrap}
+.chip.on{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.item{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px;cursor:pointer;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:4px}
+.item b{font-size:16px}.item small{color:var(--mu)}
+.item.off{opacity:.5;cursor:not-allowed}
+.price{color:var(--pr);font-weight:800;font-size:17px}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{background:var(--pr);color:var(--pt);border:0;border-radius:6px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--ln)}
+.btn.d{background:var(--ac);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.s{padding:3px 10px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:7px 10px;width:100%}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff}
+.s0{background:var(--wn)}.s1{background:#3b6fb6}.s2{background:var(--ok)}.s3{background:var(--mu)}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.cart{position:sticky;top:70px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal>div{background:var(--sf);border-radius:10px;padding:20px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.qty{display:flex;align-items:center;gap:12px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:18px;cursor:pointer}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--ln)}
+.scroll{overflow-x:auto}
+.kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.muted{color:var(--mu)}.big{font-size:26px;font-weight:800;color:var(--pr)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 18px;border-radius:99px;z-index:30}
+</style>
+</head>
+<body>
+<header><h1>點餐管理系統</h1><span id="who"></span><button id="lg"></button></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DB={menu:[],orders:[],members:[],admins:[]},TOKEN=null,SIG='';
+async function api(p,m='GET',b){const r=await fetch(p,{method:m,headers:{'Content-Type':'application/json',...(TOKEN?{Authorization:'Bearer '+TOKEN}:{})},body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}if(!r.ok){if(r.status===401&&TOKEN){TOKEN=null;S.user=null;SIG='';render()}throw new Error(j.error||'發生錯誤，請稍後再試')}return j}
+async function refresh(force){try{const s=await api('/api/state');const sig=JSON.stringify(s);if(sig===SIG&&!force)return;SIG=sig;DB=s;const a=document.activeElement;if(force||!(document.querySelector('.modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))))render()}catch(e){}}
+async function act(fn,ok){try{await fn();await refresh(true);if(ok)toast(ok)}catch(e){toast(e.message)}}
+setInterval(()=>refresh(),4000);
+const PERM={'店長':['kds','orders','menu','report','accounts'],'櫃台':['orders','menu','report'],'廚房':['kds']};
+const TAB={kds:'廚房顯示',orders:'訂單管理',menu:'菜單庫存',report:'營業報表',accounts:'帳號權限'};
+const ST=['待處理','製作中','已完成','已取消'];
+const PAY=['現金','信用卡','LINE Pay','街口支付'];
+let S={user:null,tab:'menu',cat:'全部',cart:[],pay:'現金',table:''};
+const money=n=>'NT$ '+n.toLocaleString();
+const avail=m=>!m.off&&m.stock>0;
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML='<div>'+html+'</div>';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
+
+/* ---------- login ---------- */
+function loginUI(){
+ const m=modal(`<h3 style="margin-top:0">登入</h3>
+ <div class="row" style="justify-content:flex-start"><button class="btn s" data-m="member">會員</button><button class="btn g s" data-m="guest">一般顧客</button><button class="btn g s" data-m="admin">店家人員</button></div>
+ <div id="lf"></div>`);
+ const f=k=>{
+  const h={member:`<label>姓名</label><input id="a">
+   <label>手機號碼</label><input id="b" inputmode="tel">
+   <p class="muted" style="font-size:13px">首次輸入將自動註冊為會員。</p>`,
+  guest:`<label>桌號或取餐名稱</label><input id="a" placeholder="例如：A3 或 王小姐">`,
+  admin:`<label>帳號</label><input id="a"><label>密碼</label><input id="b" type="password"><p class="muted" style="font-size:13px">請使用店家提供的帳號登入。</p>`}[k];
+  m.querySelector('#lf').innerHTML=h+`<p><button class="btn" id="go">登入</button></p>`;
+  m.querySelectorAll('[data-m]').forEach(b=>b.className='btn s'+(b.dataset.m===k?'':' g'));
+  m.querySelector('#go').onclick=async()=>{
+   const a=m.querySelector('#a').value.trim(),b=(m.querySelector('#b')||{}).value;
+   if(!a)return toast('請填寫必要欄位');
+   try{const r=await api('/api/login','POST',{type:k,a,b});TOKEN=r.token;S.user=r.user;S.tab=r.user.type==='admin'?PERM[r.user.role][0]:'menu';m.remove();await refresh(true)}catch(e){toast(e.message)}};
+ };
+ m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>f(b.dataset.m));f('member');
+}
+$('#lg').onclick=()=>{if(S.user){S={user:null,tab:'menu',cat:'全部',cart:[],pay:'現金',table:''};TOKEN=null;refresh(true)}else loginUI()};
+
+/* ---------- customer ---------- */
+function itemModal(m){
+ const w=modal(`<h3 style="margin-top:0">${esc(m.name)} <span class="price">${money(m.price)}</span></h3>
+ <p class="muted">${esc(m.desc)}</p><p class="muted" style="font-size:13px">剩餘 ${m.stock} 份</p>
+ <label>備註</label><div class="chips" id="nc">${['少冰','去冰','微糖','不加辣','少鹽','不要香菜'].map(x=>`<button class="chip">${x}</button>`).join('')}</div>
+ <input id="nt" placeholder="其他備註">
+ <label>數量</label><div class="qty"><button id="mn">−</button><b id="q">1</b><button id="pl">+</button></div>
+ <p><button class="btn" id="ad" style="width:100%">加入購物車</button></p>`);
+ let q=1;const notes=new Set();
+ w.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');notes.has(c.textContent)?notes.delete(c.textContent):notes.add(c.textContent)});
+ w.querySelector('#mn').onclick=()=>{q=Math.max(1,q-1);w.querySelector('#q').textContent=q};
+ w.querySelector('#pl').onclick=()=>{q=Math.min(m.stock,q+1);w.querySelector('#q').textContent=q};
+ w.querySelector('#ad').onclick=()=>{
+  const n=[...notes,w.querySelector('#nt').value.trim()].filter(Boolean).join('、');
+  const ex=S.cart.find(c=>c.id===m.id&&c.note===n);
+  const tot=S.cart.filter(c=>c.id===m.id).reduce((s,c)=>s+c.qty,0)+q;
+  if(tot>m.stock)return toast('超過庫存數量');
+  ex?ex.qty+=q:S.cart.push({id:m.id,qty:q,note:n});
+  w.remove();render();toast('已加入購物車')};
+}
+function cartHTML(){
+ const lines=S.cart.map((c,i)=>{const m=DB.menu.find(x=>x.id===c.id);return `<div class="row" style="margin-bottom:8px"><div><b>${esc(m.name)}</b> × ${c.qty}<br><small class="muted">${esc(c.note)||'無備註'}</small></div><div>${money(m.price*c.qty)} <button class="btn g s" data-rm="${i}">移除</button></div></div>`}).join('');
+ const total=S.cart.reduce((s,c)=>s+DB.menu.find(x=>x.id===c.id).price*c.qty,0);
+ return `<div class="box cart"><h3 style="margin:0 0 10px">購物車</h3>${lines||'<p class="muted">尚未選擇餐點，點選左側餐點開始點餐。</p>'}
+ ${S.cart.length?`<hr style="border:0;border-top:1px solid var(--ln)"><div class="row"><b>合計</b><span class="big">${money(total)}</span></div>
+ <label>付款方式</label><select id="pay">${PAY.map(p=>`<option ${p===S.pay?'selected':''}>${p}</option>`).join('')}</select>
+ <label>桌號（內用）或留空外帶</label><input id="tbl" value="${esc(S.table)}">
+ <p><button class="btn" id="co" style="width:100%">確認訂單</button></p>`:''}</div>`;
+}
+async function checkout(){S.pay=$('#pay').value;S.table=$('#tbl').value;
+ try{const o=await api('/api/orders','POST',{items:S.cart,pay:S.pay,table:S.table.trim()});S.cart=[];S.table='';S.tab='orders';await refresh(true);toast('訂單 #'+o.no+' 已送出')}catch(e){toast(e.message)}}
+function customer(){
+ const tabs=`<nav class="tabs"><button data-t="menu" class="${S.tab==='menu'?'on':''}">菜單點餐</button><button data-t="orders" class="${S.tab==='orders'?'on':''}">我的訂單</button></nav>`;
+ if(S.tab==='orders'){
+  const os=DB.orders.filter(o=>o.uid===S.user.id).reverse();
+  return tabs+(os.map(o=>orderCard(o,true)).join('')||'<p class="muted">還沒有訂單。到「菜單點餐」選擇餐點。</p>');
+ }
+ const cats=['全部',...new Set(DB.menu.map(m=>m.cat))];
+ const list=DB.menu.filter(m=>S.cat==='全部'||m.cat===S.cat);
+ return tabs+`<div class="layout"><div><div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="grid">${list.map(m=>`<button class="item ${avail(m)?'':'off'}" data-i="${m.id}"><b>${esc(m.name)}</b><small>${esc(m.desc)}</small><span class="price">${money(m.price)}</span>${avail(m)?'':'<span class="tag s3" style="align-self:flex-start">已售完</span>'}</button>`).join('')}</div></div>${cartHTML()}</div>`;
+}
+function orderCard(o,cust){
+ const canCancel=cust&&o.st===0;
+ return `<div class="box"><div class="row"><b>#${o.no} ${o.table?'· 桌號 '+esc(o.table):'· 外帶'}</b><span class="tag s${o.st}">${ST[o.st]}</span></div>
+ <div class="muted" style="font-size:13px">${new Date(o.t).toLocaleString('zh-TW')} ｜ ${esc(o.who)} ｜ ${o.pay}</div>
+ <ul style="margin:8px 0;padding-left:18px">${o.items.map(i=>`<li>${esc(i.name)} × ${i.qty}${i.note?` <small class="muted">（${esc(i.note)}）</small>`:''}</li>`).join('')}</ul>
+ <div class="row"><b>${money(o.total)}</b>${canCancel?`<button class="btn d s" data-cx="${o.no}">取消訂單</button>`:''}</div></div>`;
+}
+function cancelOrder(no){act(()=>api('/api/orders/'+no+'/cancel','POST'),'訂單已取消')}
+
+/* ---------- admin ---------- */
+function admin(){
+ const perms=PERM[S.user.role];if(!perms.includes(S.tab))S.tab=perms[0];
+ const tabs=`<nav class="tabs">${perms.map(t=>`<button data-t="${t}" class="${S.tab===t?'on':''}">${TAB[t]}</button>`).join('')}</nav>`;
+ return tabs+({kds,orders:adminOrders,menu:menuMgr,report,accounts}[S.tab])();
+}
+function kds(){
+ const os=DB.orders.filter(o=>o.st<2);
+ return `<div class="kds">${os.map(o=>`<div class="box"><div class="row"><b>#${o.no} ${o.table?esc(o.table):'外帶'}</b><span class="tag s${o.st}">${ST[o.st]}</span></div>
+ <ul style="padding-left:18px">${o.items.map(i=>`<li><b>${esc(i.name)} × ${i.qty}</b>${i.note?`<br><small style="color:var(--ac)">${esc(i.note)}</small>`:''}</li>`).join('')}</ul>
+ <button class="btn" style="width:100%" data-adv="${o.no}">${o.st===0?'開始製作':'完成出餐'}</button></div>`).join('')||'<p class="muted">目前沒有待處理的訂單。</p>'}</div>`;
+}
+function adminOrders(){
+ const os=[...DB.orders].reverse();
+ return os.map(o=>`${orderCard(o,false).replace(/<\/div>$/,'')}<div style="margin-top:8px;display:flex;gap:8px">${o.st<2?`<button class="btn s" data-adv="${o.no}">${['開始製作','完成出餐'][o.st]}</button>`:''}${o.st<3&&o.st!==2?`<button class="btn d s" data-cx="${o.no}">取消</button>`:''}</div></div>`).join('')||'<p class="muted">尚無訂單。</p>';
+}
+function menuMgr(){
+ return `<div class="row" style="margin-bottom:10px"><b>餐點與庫存</b><button class="btn" data-edit="0">新增餐點</button></div>
+ <div class="box scroll"><table><tr><th>名稱</th><th>分類</th><th>價格</th><th>庫存</th><th>狀態</th><th></th></tr>
+ ${DB.menu.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.cat)}</td><td>${m.price}</td><td>${m.stock}</td><td><span class="tag ${avail(m)?'s2':'s3'}">${avail(m)?'供應中':'售完'}</span></td>
+ <td style="white-space:nowrap"><button class="btn g s" data-off="${m.id}">${m.off?'恢復供應':'設為售完'}</button> <button class="btn g s" data-edit="${m.id}">編輯</button> <button class="btn d s" data-del="${m.id}">刪除</button></td></tr>`).join('')}</table></div>`;
+}
+function editMenu(id){
+ const m=DB.menu.find(x=>x.id==id)||{name:'',cat:'主餐',price:0,desc:'',stock:20};
+ const w=modal(`<h3 style="margin-top:0">${id?'編輯':'新增'}餐點</h3><label>名稱</label><input id="n" value="${esc(m.name)}"><label>分類</label><input id="c" value="${esc(m.cat)}">
+ <label>價格</label><input id="p" type="number" min="0" value="${m.price}"><label>庫存</label><input id="s" type="number" min="0" value="${m.stock}"><label>介紹</label><textarea id="d" rows="2">${esc(m.desc)}</textarea>
+ <p><button class="btn" id="sv">儲存</button></p>`);
+ w.querySelector('#sv').onclick=()=>{
+  const v={name:w.querySelector('#n').value.trim(),cat:w.querySelector('#c').value.trim(),price:+w.querySelector('#p').value,stock:+w.querySelector('#s').value,desc:w.querySelector('#d').value.trim()};
+  if(!v.name||!v.cat||v.price<0||v.stock<0)return toast('請填寫完整且有效的資料');
+  act(()=>id?api('/api/menu/'+id,'PUT',v):api('/api/menu','POST',v),'已儲存');w.remove()};
+}
+function report(){
+ const d0=new Date();d0.setHours(0,0,0,0);
+ const ok=DB.orders.filter(o=>o.st!==3);
+ const today=ok.filter(o=>o.t>=d0.getTime());
+ const sum=a=>a.reduce((s,o)=>s+o.total,0);
+ const byItem={};ok.forEach(o=>o.items.forEach(i=>{byItem[i.name]=byItem[i.name]||{q:0,r:0};byItem[i.name].q+=i.qty;byItem[i.name].r+=i.qty*i.price}));
+ const byPay={};ok.forEach(o=>byPay[o.pay]=(byPay[o.pay]||0)+o.total);
+ const byDay={};ok.forEach(o=>{const k=new Date(o.t).toLocaleDateString('zh-TW');byDay[k]=byDay[k]||{n:0,r:0};byDay[k].n++;byDay[k].r+=o.total});
+ return `<div class="grid" style="margin-bottom:12px"><div class="box"><span class="muted">今日營業額</span><div class="big">${money(sum(today))}</div></div><div class="box"><span class="muted">今日訂單數</span><div class="big">${today.length}</div></div><div class="box"><span class="muted">累計營業額</span><div class="big">${money(sum(ok))}</div></div></div>
+ <div class="box scroll"><b>每日銷售紀錄</b><table><tr><th>日期</th><th>訂單數</th><th>營業額</th></tr>${Object.entries(byDay).map(([k,v])=>`<tr><td>${k}</td><td>${v.n}</td><td>${money(v.r)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">尚無資料</td></tr>'}</table></div>
+ <div class="box scroll"><b>餐點銷售排行</b><table><tr><th>餐點</th><th>銷量</th><th>金額</th></tr>${Object.entries(byItem).sort((a,b)=>b[1].q-a[1].q).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.q}</td><td>${money(v.r)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">尚無資料</td></tr>'}</table></div>
+ <div class="box scroll"><b>付款方式統計</b><table><tr><th>方式</th><th>金額</th></tr>${Object.entries(byPay).map(([k,v])=>`<tr><td>${k}</td><td>${money(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="muted">尚無資料</td></tr>'}</table></div>`;
+}
+function accounts(){
+ return `<div class="box scroll"><div class="row"><b>管理者帳號</b><button class="btn" id="addad">新增帳號</button></div>
+ <table><tr><th>帳號</th><th>角色</th><th>可使用功能</th><th></th></tr>${DB.admins.map(a=>`<tr><td>${esc(a.u)}</td><td>${a.role}</td><td>${PERM[a.role].map(t=>TAB[t]).join('、')}</td><td>${a.u==='admin'?'':`<button class="btn d s" data-dad="${esc(a.u)}">刪除</button>`}</td></tr>`).join('')}</table></div>
+ <p class="muted">店長可使用全部功能；櫃台可管理訂單、菜單庫存與報表；廚房只能使用廚房顯示。</p>
+ <div class="box"><b>會員（${DB.members.length}）</b><p class="muted">${DB.members.map(m=>esc(m.name)+' '+esc(m.phone)).join('、')||'尚無會員'}</p></div>`;
+}
+function addAdmin(){
+ const w=modal(`<h3 style="margin-top:0">新增管理者</h3><label>帳號</label><input id="u"><label>密碼</label><input id="p" type="password"><label>角色</label><select id="r">${Object.keys(PERM).map(r=>`<option>${r}</option>`).join('')}</select><p><button class="btn" id="sv">建立</button></p>`);
+ w.querySelector('#sv').onclick=()=>{const u=w.querySelector('#u').value.trim(),p=w.querySelector('#p').value;
+  if(!u||p.length<6)return toast('帳號必填，密碼至少 6 碼');
+  act(()=>api('/api/admins','POST',{u,p,role:w.querySelector('#r').value}),'已新增');w.remove()};
+}
+
+/* ---------- render & events ---------- */
+function render(){
+ $('#who').textContent=S.user?`${S.user.name}（${S.user.role||(S.user.type==='member'?'會員':'顧客')}）`:'';
+ $('#lg').textContent=S.user?'登出':'登入';
+ $('#app').innerHTML=!S.user?`<div class="box" style="text-align:center;padding:40px 16px"><h2 style="margin-top:0">歡迎光臨</h2><p class="muted">請先登入或以一般顧客身分開始點餐。</p><button class="btn" id="st">登入</button></div>`
+  :S.user.type==='admin'?admin():customer();
+}
+$('#app').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(t.id==='st')loginUI();
+ else if(d.t){S.tab=d.t;render()}
+ else if(d.c){S.cat=d.c;render()}
+ else if(d.i){const m=DB.menu.find(x=>x.id==d.i);avail(m)?itemModal(m):toast('此餐點已售完')}
+ else if(d.rm){S.cart.splice(+d.rm,1);render()}
+ else if(t.id==='co')checkout();
+ else if(d.cx){if(confirm('確定取消此訂單？'))cancelOrder(d.cx)}
+ else if(d.adv)act(()=>api('/api/orders/'+d.adv+'/advance','POST'))
+ else if(d.off)act(()=>api('/api/menu/'+d.off+'/toggle','POST'))
+ else if(d.edit!==undefined)editMenu(+d.edit);
+ else if(d.del){if(confirm('確定刪除此餐點？'))act(()=>api('/api/menu/'+d.del,'DELETE'))}
+ else if(t.id==='addad')addAdmin();
+ else if(d.dad)act(()=>api('/api/admins/'+encodeURIComponent(d.dad),'DELETE'))
+});
+$('#app').addEventListener('change',e=>{if(e.target.id==='pay')S.pay=e.target.value;if(e.target.id==='tbl')S.table=e.target.value});
+render();refresh(true);
+</script>
+</body>
+</html>
